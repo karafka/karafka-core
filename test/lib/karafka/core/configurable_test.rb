@@ -531,6 +531,20 @@ describe_current do
 
         it { assert_equal 20, config.lazy_setting }
       end
+
+      context "when we assign nil during config" do
+        let(:default) { nil }
+
+        before do
+          configurable_class.configure do |config|
+            config.lazy_setting = nil
+          end
+        end
+
+        it "expect to fall back to the constructor" do
+          assert_equal 1, config.lazy_setting
+        end
+      end
     end
 
     context "when a lazy setting has no constructor" do
