@@ -255,9 +255,9 @@ module Karafka
         # @param value [Leaf]
         def build_dynamic_accessor(value)
           define_singleton_method(value.node_name) do
-            existing = @configs_refs.fetch(value.node_name, false)
+            existing = @configs_refs[value.node_name]
 
-            return existing unless existing == false
+            return existing if existing
 
             built = call_constructor(value)
 
