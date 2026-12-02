@@ -482,6 +482,18 @@ describe_current do
         end
       end
 
+      context "when default is nil and value is nil for some time" do
+        let(:attempts) { [1, 10, nil, nil, nil] }
+        let(:default) { nil }
+        let(:constructor) { ->(default) { default || attempts.pop } }
+
+        it "expect to retry until non-nil is present and then cache it" do
+          3.times { assert_nil config.lazy_setting }
+          assert_equal 10, config.lazy_setting
+          assert_equal 10, config.lazy_setting
+        end
+      end
+
       context "when constructor changes and its zero arity" do
         let(:configurable_class) do
           constructor1 = constructor
@@ -518,6 +530,20 @@ describe_current do
         end
 
         it { assert_equal 20, config.lazy_setting }
+      end
+
+      context "when we assign nil during config" do
+        let(:default) { nil }
+
+        before do
+          configurable_class.configure do |config|
+            config.lazy_setting = nil
+          end
+        end
+
+        it "expect to fall back to the constructor" do
+          assert_equal 1, config.lazy_setting
+        end
       end
     end
 
