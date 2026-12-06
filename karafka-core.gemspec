@@ -21,7 +21,7 @@ Gem::Specification.new do |spec|
 
   spec.required_ruby_version = ">= 3.3.0"
 
-  spec.files = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test)/}) }
+  spec.files = `git ls-files -z config lib CHANGELOG.md MIT-LICENSE README.md`.split("\x0")
   spec.require_paths = %w[lib]
 
   spec.metadata = {
