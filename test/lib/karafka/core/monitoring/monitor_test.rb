@@ -74,17 +74,23 @@ describe_current do
 
   context "when many threads instrument new symbol ids with a namespace" do
     let(:namespace) { "ns" }
-    let(:null_bus) do
+    let(:recording_bus) do
       Class.new do
-        def instrument(_event_id, _payload)
-          nil
+        attr_reader :names
+
+        def initialize
+          @names = Queue.new
+        end
+
+        def instrument(event_name, _payload)
+          @names << event_name
         end
       end.new
     end
 
     it "expect to cache every event name exactly once" do
       5.times do |round|
-        monitor = described_class.new(null_bus, namespace)
+        monitor = described_class.new(recording_bus, namespace)
         ids = Array.new(2_000) { |i| :"event_#{round}_#{i}" }
         start = Queue.new
 
@@ -98,11 +104,14 @@ describe_current do
         8.times { start << true }
         threads.each(&:join)
 
-        mapped_events = monitor.instance_variable_get(:@mapped_events)
+        ids.each { |id| monitor.instrument(id) }
 
-        assert_equal ids.size, mapped_events.size
-        assert_equal ids.size, mapped_events.keys.uniq.size
-        assert_equal ids.to_h { |id| [id, "#{id}.ns"] }, mapped_events
+        names = Array.new(recording_bus.names.size) { recording_bus.names.pop }
+        by_name = names.group_by(&:itself)
+
+        assert_equal ids.size * 9, names.size
+        assert_equal ids.map { |id| "#{id}.ns" }.sort, by_name.keys.sort
+        assert(by_name.values.all? { |same| same.map(&:object_id).uniq.size == 1 })
       end
     end
   end

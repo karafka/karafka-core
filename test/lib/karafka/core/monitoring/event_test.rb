@@ -34,10 +34,18 @@ describe_current do
       let(:payload) { { key: "value" } }
 
       it "expect to return time directly via #[] without triggering payload construction" do
+        merges = []
+        payload.define_singleton_method(:merge) do |*args|
+          merges << args
+          super(*args)
+        end
+
         assert_equal execution_time, timed_event[:time]
-        # We intentionally inspect the internal @payload ivar to ensure that #[] returns time
-        # without triggering the lazy payload memoization as a side effect.
-        assert_nil timed_event.instance_variable_get(:@payload)
+        assert_empty merges
+
+        timed_event.payload
+
+        assert_equal [[{ time: execution_time }]], merges
       end
 
       it "expect to still access raw payload keys" do
