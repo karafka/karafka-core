@@ -158,23 +158,30 @@ describe_current do
     subject(:decorated) do
       # First one will set initial state
       decorator.call(deep_copy.call)
-      # Second one will build first deltas with freeze duration of zero
+      # Second one will build first deltas
       decorator.call(deep_copy.call)
-      sleep(0.01)
       # Third one will allow for proper freeze duration computation
       decorator.call(deep_copy.call)
     end
 
+    # A real `sleep` overshoots on loaded CI runners, so a deterministic clock drives the
+    # elapsed time between emissions (5ms + 5ms)
+    let(:decorator) do
+      clock = [100.0, 105.0, 110.0]
+
+      described_class.new.tap do |instance|
+        instance.define_singleton_method(:monotonic_now) { clock.shift }
+      end
+    end
     let(:deep_copy) { -> { Marshal.load(Marshal.dump(emitted_stats1)) } }
 
     it { refute decorated.key?("string_d") }
     it { refute decorated.key?("string_fd") }
     it { assert_equal 0, decorated["float_d"] }
-    # On slow CIs this value tends to grow and crash
-    it { assert_in_delta 10, decorated["float_fd"], 10 }
+    it { assert_equal 10, decorated["float_fd"] }
     it { assert_equal 0, decorated["int_d"] }
-    # On slow CIs this value tends to grow and crash
-    it { assert_in_delta 10, decorated["int_fd"], 10 }
+    it { assert_equal 10, decorated["int_fd"] }
+    it { assert_equal 10, decorated.dig(*broker_scope)["txbytes_fd"] }
     it { assert_predicate decorated, :frozen? }
     it { refute decorated.key?("float_d_d") }
   end
@@ -183,25 +190,31 @@ describe_current do
     subject(:decorated) do
       # First one will set initial state
       decorator.call(deep_copy.call)
-      # Second one will build first deltas with freeze duration of zero
+      # Second one will build first deltas
       decorator.call(deep_copy.call)
-      sleep(0.01)
       # Third one will allow for proper freeze duration computation
       decorator.call(deep_copy.call)
-      sleep(0.01)
       decorator.call(deep_copy.call)
     end
 
+    # A real `sleep` overshoots on loaded CI runners, so a deterministic clock drives the
+    # elapsed time between emissions (5ms + 5ms + 10ms)
+    let(:decorator) do
+      clock = [100.0, 105.0, 110.0, 120.0]
+
+      described_class.new.tap do |instance|
+        instance.define_singleton_method(:monotonic_now) { clock.shift }
+      end
+    end
     let(:deep_copy) { -> { Marshal.load(Marshal.dump(emitted_stats1)) } }
 
     it { refute decorated.key?("string_d") }
     it { refute decorated.key?("string_fd") }
     it { assert_equal 0, decorated["float_d"] }
-    # On slow CIs this value tends to grow and crash
-    it { assert_in_delta 20, decorated["float_fd"], 15 }
+    it { assert_equal 20, decorated["float_fd"] }
     it { assert_equal 0, decorated["int_d"] }
-    # On slow CIs this value tends to grow and crash
-    it { assert_in_delta 20, decorated["int_fd"], 15 }
+    it { assert_equal 20, decorated["int_fd"] }
+    it { assert_equal 20, decorated.dig(*broker_scope)["txbytes_fd"] }
     it { assert_predicate decorated, :frozen? }
     it { refute decorated.key?("float_d_d") }
   end
