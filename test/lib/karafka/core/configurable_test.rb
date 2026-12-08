@@ -424,11 +424,7 @@ describe_current do
       end
 
       before do
-        extra_config = extra
-
-        configurable_class.instance_eval do
-          setting(:superscope, default: extra_config.config)
-        end
+        configurable_class.setting(:superscope, default: extra.config)
       end
 
       it { assert_equal 7, configurable_class.config.superscope.additional }
