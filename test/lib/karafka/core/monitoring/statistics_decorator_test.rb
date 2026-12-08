@@ -50,6 +50,17 @@ describe_current do
 
   let(:broker_scope) { %w[nested brokers localhost:9092/2] }
 
+  # A real `sleep` overshoots on loaded CI runners, so freeze duration specs drive the elapsed
+  # time between emissions with a deterministic monotonic clock. The initializer still reads the
+  # real clock, which does not matter: the first emission has no previous values to freeze against.
+  let(:clocked_decorator) do
+    lambda do |*clock, **options|
+      described_class.new(**options).tap do |instance|
+        instance.define_singleton_method(:monotonic_now) { clock.shift }
+      end
+    end
+  end
+
   context "when it is a first stats emit" do
     subject(:decorated) { decorator.call(emitted_stats1) }
 
@@ -164,15 +175,7 @@ describe_current do
       decorator.call(deep_copy.call)
     end
 
-    # A real `sleep` overshoots on loaded CI runners, so a deterministic clock drives the
-    # elapsed time between emissions (5ms + 5ms)
-    let(:decorator) do
-      clock = [100.0, 105.0, 110.0]
-
-      described_class.new.tap do |instance|
-        instance.define_singleton_method(:monotonic_now) { clock.shift }
-      end
-    end
+    let(:decorator) { clocked_decorator.call(100.0, 105.0, 110.0) }
     let(:deep_copy) { -> { Marshal.load(Marshal.dump(emitted_stats1)) } }
 
     it { refute decorated.key?("string_d") }
@@ -197,15 +200,7 @@ describe_current do
       decorator.call(deep_copy.call)
     end
 
-    # A real `sleep` overshoots on loaded CI runners, so a deterministic clock drives the
-    # elapsed time between emissions (5ms + 5ms + 10ms)
-    let(:decorator) do
-      clock = [100.0, 105.0, 110.0, 120.0]
-
-      described_class.new.tap do |instance|
-        instance.define_singleton_method(:monotonic_now) { clock.shift }
-      end
-    end
+    let(:decorator) { clocked_decorator.call(100.0, 105.0, 110.0, 120.0) }
     let(:deep_copy) { -> { Marshal.load(Marshal.dump(emitted_stats1)) } }
 
     it { refute decorated.key?("string_d") }
@@ -405,23 +400,7 @@ describe_current do
       decorator.call(deep_copy.call)
     end
 
-    # Freeze duration accumulates the elapsed time between emissions while the value stays
-    # unchanged. We drive a deterministic monotonic clock (gaps of 5ms + 5ms) instead of a real
-    # `sleep`, so the resulting freeze duration is exactly 10ms rather than a wall-clock-dependent
-    # approximation. The previous version slept ~10ms and asserted a ±5 delta, which was flaky on
-    # loaded CI runners where Marshal deep-copies and scheduling jitter pushed the value past 15.
-    let(:decorator) do
-      # Local (not a `let`) so the singleton method below closes over it: inside that method
-      # `self` is the decorator instance, which has no `clock` method to resolve against.
-      clock = [100.0, 105.0, 110.0]
-
-      described_class.new(only_keys: %w[int]).tap do |instance|
-        # The initializer already captured a real monotonic timestamp; the first call has no
-        # previous value so its freeze duration is zero regardless. From then on the injected
-        # clock fully controls the elapsed time between emissions.
-        instance.define_singleton_method(:monotonic_now) { clock.shift }
-      end
-    end
+    let(:decorator) { clocked_decorator.call(100.0, 105.0, 110.0, only_keys: %w[int]) }
     let(:deep_copy) { -> { Marshal.load(Marshal.dump(emitted_stats1)) } }
 
     it { assert_equal 0, decorated["int_d"] }
