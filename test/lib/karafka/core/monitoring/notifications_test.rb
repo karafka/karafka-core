@@ -8,6 +8,62 @@ describe_current do
 
   before { notifications.register_event(event_name) }
 
+  describe "#register_event" do
+    context "when the event is registered for the first time" do
+      it "expect to make it available" do
+        notifications.register_event("app.custom.event")
+
+        assert_includes notifications.available_events, "app.custom.event"
+      end
+    end
+
+    context "when re-registering an event that already has a block listener" do
+      let(:received) { [] }
+
+      before do
+        notifications.subscribe(event_name) { |event| received << event[:n] }
+        notifications.register_event(event_name)
+      end
+
+      it "expect to keep the block listener and still instrument it" do
+        notifications.instrument(event_name, n: 1)
+        notifications.instrument(event_name, n: 2)
+
+        assert_equal [1, 2], received
+      end
+    end
+
+    context "when re-registering an event that already has an object listener" do
+      let(:listener_class) do
+        Class.new do
+          attr_reader :accu
+
+          def initialize
+            @accu = []
+          end
+
+          def on_message_produced_async(event)
+            @accu << event[:n]
+          end
+        end
+      end
+
+      let(:listener) { listener_class.new }
+
+      before do
+        notifications.subscribe(listener)
+        notifications.register_event(event_name)
+      end
+
+      it "expect to keep the object listener and still instrument it" do
+        notifications.instrument(event_name, n: 1)
+        notifications.instrument(event_name, n: 2)
+
+        assert_equal [1, 2], listener.accu
+      end
+    end
+  end
+
   describe "#instrument" do
     let(:result) { rand }
     let(:instrumentation) do

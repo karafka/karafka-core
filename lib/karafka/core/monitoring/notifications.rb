@@ -35,9 +35,14 @@ module Karafka
 
         # Registers a new event on which we can publish
         #
+        # Registering an already registered event is a no-op: it keeps the listeners already
+        # subscribed to it.
+        #
         # @param event_id [String] event id
         def register_event(event_id)
           @mutex.synchronize do
+            return if @listeners.key?(event_id)
+
             # Copy-on-write: #instrument reads both Hashes without the lock, and on JRuby a Hash
             # that grows while another thread reads it can return nil for a registered key. The
             # methods map goes first, so an event visible in @listeners always has its method.
