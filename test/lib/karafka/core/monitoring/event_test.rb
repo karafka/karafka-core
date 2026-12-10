@@ -66,5 +66,9 @@ describe_current do
     context "when key is missing" do
       it { assert_raises(KeyError) { event[:test] } }
     end
+
+    context "when :time is requested on an event without time" do
+      it { assert_raises(KeyError) { event[:time] } }
+    end
   end
 end
