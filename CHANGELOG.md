@@ -1,6 +1,7 @@
 # Karafka Core Changelog
 
 ## 2.6.10 (Unreleased)
+- [Maintenance] Package only the runtime files (`lib/`, `config/`, `CHANGELOG.md`, `MIT-LICENSE` and `README.md`) in the gem to reduce the package size.
 - [Fix] Make a lazy setting whose constructor returns `nil` run the constructor again on the next read, instead of keeping `nil` (regression since 2.5.3). A lazy setting assigned `nil` now also falls back to its constructor on read, as one assigned `false` does.
 - [Fix] Make `Notifications#register_event` on an already registered event a no-op, so re-registering an event no longer drops the listeners already subscribed to it.
 
