@@ -28,10 +28,12 @@ module Karafka
           end
         end
 
-        # Hash access to the payload data (if present)
+        # Hash access to the payload data.
         # Provides direct access to time without triggering payload hash construction.
         #
         # @param name [String, Symbol]
+        # @raise [KeyError] when the key is not present in the payload. This includes `:time` on
+        #   an event instrumented without a block, for which no execution time is recorded.
         def [](name)
           return @time if name == :time && @time
 
