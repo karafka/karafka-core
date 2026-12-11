@@ -159,10 +159,9 @@ module Karafka
           end
         end
 
-        # Decorates all partitions of a topic in the full decoration path. Extracted as a
-        # method so subclasses can override it to filter which partitions are decorated
-        # (e.g. skip unassigned partitions in a consumer context), mirroring
-        # `decorate_partitions` in the `only_keys` path.
+        # Hook decorating all partitions of a topic in the full decoration path. Subclasses can
+        # override it to filter which partitions get decorated (e.g. skip unfetched partitions
+        # in a consumer context), mirroring `decorate_partitions` in the `only_keys` path.
         #
         # @param previous [Object] previous partitions hash of the given topic (can be nil)
         # @param partitions [Hash] partition id => partition stats hash
