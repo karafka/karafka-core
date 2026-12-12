@@ -150,9 +150,24 @@ module Karafka
                 current[pair[1]] = result
               end
             elsif value.is_a?(Hash)
-              diff_all(filled_previous[key], value, change_d)
+              if key == "partitions"
+                diff_partitions(filled_previous[key], value, change_d)
+              else
+                diff_all(filled_previous[key], value, change_d)
+              end
             end
           end
+        end
+
+        # Hook decorating all partitions of a topic in the full decoration path. Subclasses can
+        # override it to filter which partitions get decorated (e.g. skip unfetched partitions
+        # in a consumer context), mirroring `decorate_partitions` in the `only_keys` path.
+        #
+        # @param previous [Object] previous partitions hash of the given topic (can be nil)
+        # @param partitions [Hash] partition id => partition stats hash
+        # @param change_d [Integer] time delta in ms
+        def diff_partitions(previous, partitions, change_d)
+          diff_all(previous, partitions, change_d)
         end
 
         # Known librdkafka statistics tree structural keys. Used by diff_only_keys to

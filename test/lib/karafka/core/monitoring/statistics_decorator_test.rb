@@ -540,4 +540,116 @@ describe_current do
     it { assert_equal "not_a_number", decorated.dig(*broker_scope)["txbytes"] }
     it { assert_predicate decorated, :frozen? }
   end
+
+  context "when stats have a librdkafka-like partitions structure" do
+    let(:partitions_scope) { %w[topics events partitions] }
+
+    let(:partitions_stats1) do
+      {
+        "topics" => {
+          "events" => {
+            "partitions" => {
+              "-1" => { "age" => 100 },
+              "0" => { "fetch_state" => "active", "consumer_lag" => 50 },
+              "1" => { "fetch_state" => "none", "consumer_lag" => 30 },
+              "2" => { "fetch_state" => "stopped", "consumer_lag" => 10 }
+            }
+          }
+        }
+      }
+    end
+
+    let(:partitions_stats2) do
+      {
+        "topics" => {
+          "events" => {
+            "partitions" => {
+              "-1" => { "age" => 200 },
+              "0" => { "fetch_state" => "active", "consumer_lag" => 40 },
+              "1" => { "fetch_state" => "none", "consumer_lag" => 25 },
+              "2" => { "fetch_state" => "stopped", "consumer_lag" => 5 }
+            }
+          }
+        }
+      }
+    end
+
+    subject(:decorated) do
+      decorator.call(partitions_stats1)
+      decorator.call(partitions_stats2)
+    end
+
+    it "decorates every partition including the -1 one and the unfetched ones" do
+      assert_equal 100, decorated.dig(*partitions_scope, "-1")["age_d"]
+      assert_equal(-10, decorated.dig(*partitions_scope, "0")["consumer_lag_d"])
+      assert_equal(-5, decorated.dig(*partitions_scope, "1")["consumer_lag_d"])
+      assert_equal(-5, decorated.dig(*partitions_scope, "2")["consumer_lag_d"])
+    end
+
+    context "when a subclass skips the unfetched partitions in the hook" do
+      let(:decorator) do
+        Class.new(described_class) do
+          private
+
+          def diff_partitions(previous, partitions, change_d)
+            filled_previous = previous || {}
+
+            partitions.each_pair do |pid, partition|
+              next if pid == "-1"
+              next if partition.is_a?(Hash) && %w[none stopped].include?(partition["fetch_state"])
+
+              diff_all(filled_previous[pid], partition, change_d)
+            end
+          end
+        end.new
+      end
+
+      it "does not decorate the -1 partition" do
+        refute decorated.dig(*partitions_scope, "-1").key?("age_d")
+        refute decorated.dig(*partitions_scope, "-1").key?("age_fd")
+      end
+
+      it "does not decorate partitions with fetch_state none or stopped" do
+        refute decorated.dig(*partitions_scope, "1").key?("consumer_lag_d")
+        refute decorated.dig(*partitions_scope, "1").key?("consumer_lag_fd")
+        refute decorated.dig(*partitions_scope, "2").key?("consumer_lag_d")
+        refute decorated.dig(*partitions_scope, "2").key?("consumer_lag_fd")
+      end
+
+      it "keeps the raw values of the skipped partitions" do
+        assert_equal 200, decorated.dig(*partitions_scope, "-1")["age"]
+        assert_equal 25, decorated.dig(*partitions_scope, "1")["consumer_lag"]
+      end
+
+      it "decorates the fetched partition" do
+        assert_equal(-10, decorated.dig(*partitions_scope, "0")["consumer_lag_d"])
+      end
+
+      context "when a skipped partition becomes fetched again" do
+        let(:partitions_stats3) do
+          {
+            "topics" => {
+              "events" => {
+                "partitions" => {
+                  "-1" => { "age" => 300 },
+                  "0" => { "fetch_state" => "active", "consumer_lag" => 40 },
+                  "1" => { "fetch_state" => "active", "consumer_lag" => 20 }
+                }
+              }
+            }
+          }
+        end
+
+        subject(:decorated) do
+          decorator.call(partitions_stats1)
+          decorator.call(partitions_stats2)
+          decorator.call(partitions_stats3)
+        end
+
+        it "computes its delta against the raw previous value" do
+          assert_equal(-5, decorated.dig(*partitions_scope, "1")["consumer_lag_d"])
+        end
+      end
+    end
+  end
 end
