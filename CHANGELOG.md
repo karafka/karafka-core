@@ -1,5 +1,8 @@
 # Karafka Core Changelog
 
+## 2.6.11 (Unreleased)
+- [Change] Remove the `diff_partitions` hook from `StatisticsDecorator`, added in 2.6.10.
+
 ## 2.6.10 (2026-12-15)
 - [Enhancement] Call a new overridable `diff_partitions` hook for the partitions of each topic in the full decoration path of `StatisticsDecorator`, so subclasses can skip selected partitions (e.g. unassigned ones in a consumer context).
 - [Maintenance] Package only the runtime files (`lib/`, `config/`, `CHANGELOG.md`, `MIT-LICENSE` and `README.md`) in the gem to reduce the package size.
