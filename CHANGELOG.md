@@ -1,7 +1,7 @@
 # Karafka Core Changelog
 
 ## 2.6.11 (Unreleased)
-- [Change] Remove the `diff_partitions` hook from `StatisticsDecorator`, added in 2.6.10. Nothing uses it: Karafka Pro already leaves unassigned partitions out of the librdkafka statistics.
+- [Change] Remove the `diff_partitions` hook from `StatisticsDecorator`, added in 2.6.10.
 
 ## 2.6.10 (2026-12-15)
 - [Enhancement] Call a new overridable `diff_partitions` hook for the partitions of each topic in the full decoration path of `StatisticsDecorator`, so subclasses can skip selected partitions (e.g. unassigned ones in a consumer context).
