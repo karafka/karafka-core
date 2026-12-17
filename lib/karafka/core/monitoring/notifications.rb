@@ -13,8 +13,8 @@ module Karafka
 
         attr_reader :name, :listeners
 
-        # Raised when someone wants to publish event that was not registered
-        EventNotRegistered = Class.new(StandardError)
+        # Alias of `Errors::EventNotRegisteredError`, kept for existing rescues
+        EventNotRegistered = Errors::EventNotRegisteredError
 
         # Empty hash for internal referencing
         EMPTY_HASH = {}.freeze
@@ -71,7 +71,7 @@ module Karafka
               return
             end
 
-            raise(EventNotRegistered, event_id)
+            raise(Errors::EventNotRegisteredError, event_id)
           end
         end
 
@@ -94,7 +94,7 @@ module Karafka
             if block
               event_id = event_id_or_listener
 
-              raise EventNotRegistered, event_id unless @listeners.key?(event_id)
+              raise Errors::EventNotRegisteredError, event_id unless @listeners.key?(event_id)
 
               # Copy-on-write: append by replacing the Hash and the array, never mutating the ones
               # a concurrent #instrument or dispatch may be reading (see #notify_listeners).
@@ -148,7 +148,7 @@ module Karafka
 
           # Allow for instrumentation of only events we registered. If listeners array does not
           # exist, it means the event was not registered.
-          raise EventNotRegistered, event_id unless assigned_listeners
+          raise Errors::EventNotRegisteredError, event_id unless assigned_listeners
 
           if block_given?
             # No point in instrumentation when no one is listening

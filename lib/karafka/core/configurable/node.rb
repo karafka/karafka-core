@@ -78,7 +78,8 @@ module Karafka
         # @param constructor [#call, nil] callable or nil
         # @param lazy [Boolean] is this a lazy leaf
         # @param block [Proc] block for nested settings
-        # @raise [ArgumentError] when the name is reserved for the node internal state
+        # @raise [Errors::InvalidSettingNameError] when the name is reserved for the node
+        #   internal state
         def setting(node_name, default: nil, constructor: nil, lazy: false, &block)
           # Symbolize at definition time (same as `#register`) so the config store, accessors,
           # `#to_h` and the compile state checks all agree on the key type also when a String
@@ -176,13 +177,14 @@ module Karafka
         #   - sets `@configs_refs` directly so the reader accessor returns the value immediately
         #   - builds reader/writer accessors via the same `build_accessors` path
         #
-        # Raises `ArgumentError` if the name is already registered to prevent silent overwrites.
+        # Raises `Errors::InvalidSettingNameError` if the name is already registered to prevent
+        # silent overwrites.
         #
         # @param name [Symbol, String] setting name
         # @param value [Object] the setting value assigned immediately; also used as the default
         #   when the node is deep-duped and recompiled on a new instance
-        # @raise [ArgumentError] when the name is already taken or reserved for the node
-        #   internal state
+        # @raise [Errors::InvalidSettingNameError] when the name is already taken or reserved for
+        #   the node internal state
         def register(name, value)
           name = name.to_sym
 
@@ -192,7 +194,7 @@ module Karafka
           # is not written to @configs_refs until first read, so a `@configs_refs.key?` guard
           # alone would silently overwrite it instead of raising the documented error.
           if @children.any? { |child| child.node_name == name }
-            raise ArgumentError, name
+            raise Errors::InvalidSettingNameError, name
           end
 
           leaf = Leaf.new(name, value, nil, true, false)
@@ -356,11 +358,11 @@ module Karafka
         # own `attr_writer`)
         #
         # @param name [Symbol] already symbolized setting name
-        # @raise [ArgumentError] when the name is reserved
+        # @raise [Errors::InvalidSettingNameError] when the name is reserved
         def prevent_reserved_names!(name)
           return unless RESERVED_NAMES.key?(name)
 
-          raise ArgumentError, name
+          raise Errors::InvalidSettingNameError, name
         end
       end
     end

@@ -286,8 +286,8 @@ describe_current do
   end
 
   context "when virtual is defined inside nested" do
-    it "raises ArgumentError with the nested path" do
-      error = assert_raises(ArgumentError) do
+    it "raises InvalidRuleError with the nested path" do
+      error = assert_raises(Karafka::Core::Errors::InvalidRuleError) do
         Class.new(described_class) do
           nested(:a) { virtual { true } }
         end
@@ -296,8 +296,8 @@ describe_current do
       assert_equal "a", error.message
     end
 
-    it "raises ArgumentError with the full path when nested deeper" do
-      error = assert_raises(ArgumentError) do
+    it "raises InvalidRuleError with the full path when nested deeper" do
+      error = assert_raises(Karafka::Core::Errors::InvalidRuleError) do
         Class.new(described_class) do
           nested(:a) { nested(:b) { virtual { true } } }
         end
@@ -310,7 +310,7 @@ describe_current do
       validator_class = Class.new(described_class) do
         begin
           nested(:a) { virtual { true } }
-        rescue ArgumentError
+        rescue Karafka::Core::Errors::InvalidRuleError
           nil
         end
 

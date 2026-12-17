@@ -87,8 +87,10 @@ describe_current do
       context "when registering a duplicate name" do
         before { node.register(:taken, "first") }
 
-        it "raises ArgumentError with the name as the message" do
-          error = assert_raises(ArgumentError) { node.register(:taken, "second") }
+        it "raises InvalidSettingNameError with the name as the message" do
+          error = assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
+            node.register(:taken, "second")
+          end
 
           assert_equal "taken", error.message
         end
@@ -96,7 +98,7 @@ describe_current do
         it "does not overwrite the original value" do
           begin
             node.register(:taken, "second")
-          rescue ArgumentError
+          rescue Karafka::Core::Errors::InvalidSettingNameError
             nil
           end
 
@@ -116,8 +118,10 @@ describe_current do
           end.tap(&:configure).config
         end
 
-        it "raises ArgumentError instead of overwriting" do
-          assert_raises(ArgumentError) { lazy_node.register(:cache, "overwrite") }
+        it "raises InvalidSettingNameError instead of overwriting" do
+          assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
+            lazy_node.register(:cache, "overwrite")
+          end
         end
       end
 
@@ -178,8 +182,8 @@ describe_current do
       ]
 
       reserved_names.each do |reserved|
-        it "raises ArgumentError for #{reserved} defined via setting" do
-          error = assert_raises(ArgumentError) do
+        it "raises InvalidSettingNameError for #{reserved} defined via setting" do
+          error = assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
             Class.new do
               extend Karafka::Core::Configurable
 
@@ -191,8 +195,8 @@ describe_current do
         end
       end
 
-      it "raises ArgumentError also when the reserved name is a string" do
-        assert_raises(ArgumentError) do
+      it "raises InvalidSettingNameError also when the reserved name is a string" do
+        assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
           Class.new do
             extend Karafka::Core::Configurable
 
@@ -201,8 +205,8 @@ describe_current do
         end
       end
 
-      it "raises ArgumentError for a reserved nested node name" do
-        assert_raises(ArgumentError) do
+      it "raises InvalidSettingNameError for a reserved nested node name" do
+        assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
           Class.new do
             extend Karafka::Core::Configurable
 
@@ -213,10 +217,12 @@ describe_current do
         end
       end
 
-      it "raises ArgumentError when registering a reserved name" do
+      it "raises InvalidSettingNameError when registering a reserved name" do
         node = Class.new { extend Karafka::Core::Configurable }.config
 
-        error = assert_raises(ArgumentError) { node.register(:nestings, "value") }
+        error = assert_raises(Karafka::Core::Errors::InvalidSettingNameError) do
+          node.register(:nestings, "value")
+        end
 
         assert_equal "nestings", error.message
       end

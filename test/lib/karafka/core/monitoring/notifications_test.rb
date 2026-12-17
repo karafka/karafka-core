@@ -4,7 +4,7 @@ describe_current do
   subject(:notifications) { described_class.new }
 
   let(:event_name) { "message.produced_async" }
-  let(:event_not_registered_error) { Karafka::Core::Monitoring::Notifications::EventNotRegistered }
+  let(:event_not_registered_error) { Karafka::Core::Errors::EventNotRegisteredError }
 
   before { notifications.register_event(event_name) }
 
@@ -418,6 +418,23 @@ describe_current do
 
     it "still notifies the listener following the one that unsubscribed" do
       assert_equal %i[detacher second], order
+    end
+  end
+
+  context "when rescuing with the legacy EventNotRegistered name" do
+    it "expect it to be the same class as Errors::EventNotRegisteredError" do
+      assert_same(
+        Karafka::Core::Errors::EventNotRegisteredError,
+        described_class::EventNotRegistered
+      )
+    end
+
+    it "expect to catch an unregistered event with the event id as the message" do
+      error = assert_raises(described_class::EventNotRegistered) do
+        notifications.instrument("na")
+      end
+
+      assert_equal "na", error.message
     end
   end
 end
