@@ -1,15 +1,15 @@
 en:
   validations:
     test:
-      missing: needs to be present
-      id_format: needs to be a String
-      nested.id2_format: needs to be a String
-      id_format: needs to be a String
-      test_format: needs to be 5
-      details.id_format: needs to be a String
+      missing: must be present
+      id_format: must be a String
+      nested.id2_format: must be a String
+      id_format: must be a String
+      test_format: must be 5
+      details.id_format: must be a String
 
     config:
-      missing: needs to be present
-      id_format: needs to be a String
-      test_format: needs to be nil
-      name_format: needs to be name
+      missing: must be present
+      id_format: must be a String
+      test_format: must be nil
+      name_format: must be name

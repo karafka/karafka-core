@@ -40,7 +40,7 @@ describe_current do
 
     it "maps errors to messages" do
       assert_equal(
-        { id: "needs to be a String", test: "needs to be 5" },
+        { id: "must be a String", test: "must be 5" },
         result.errors
       )
     end
@@ -70,7 +70,7 @@ describe_current do
 
     it "maps nested errors to messages with dot notation" do
       assert_equal(
-        { "details.id": "needs to be a String" },
+        { "details.id": "must be a String" },
         result.errors
       )
     end
@@ -98,7 +98,7 @@ describe_current do
 
     it "falls back to a generic error message" do
       assert_equal(
-        { id: "needs to be a String" },
+        { id: "must be a String" },
         result.errors
       )
     end
@@ -146,7 +146,7 @@ describe_current do
     let(:result) { contract.call({ id: 123 }) }
 
     it "keeps the error of the rule defined first" do
-      assert_equal({ id: "needs to be a String" }, result.errors)
+      assert_equal({ id: "must be a String" }, result.errors)
     end
   end
 end
