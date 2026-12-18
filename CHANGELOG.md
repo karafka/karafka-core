@@ -1,6 +1,8 @@
 # Karafka Core Changelog
 
 ## 2.6.11 (Unreleased)
+- [Change] Raise `Karafka::Core::Errors::InvalidSettingNameError` and `Karafka::Core::Errors::InvalidRuleError` instead of `ArgumentError` for reserved or duplicate setting names and a `virtual` rule defined inside `nested`. `rescue ArgumentError` no longer catches them.
+- [Change] Move `Monitoring::Notifications::EventNotRegistered` to `Karafka::Core::Errors::EventNotRegisteredError`. The old name stays as an alias, so existing rescues keep working.
 - [Change] Remove the `diff_partitions` hook from `StatisticsDecorator`, added in 2.6.10.
 
 ## 2.6.10 (2026-12-15)

@@ -105,12 +105,12 @@ module Karafka
           #   data (also when it is not a Hash) and its error paths start at the root. Define
           #   virtual rules outside of `nested` and use full paths in the returned errors.
           #
-          # @raise [ArgumentError] when called inside a `nested` block, with the nested path as the
-          #   message
+          # @raise [Errors::InvalidRuleError] when called inside a `nested` block, with the nested
+          #   path as the message
           def virtual(&block)
             init_accu
 
-            raise ArgumentError, @nested.join(".") unless @nested.empty?
+            raise Errors::InvalidRuleError, @nested.join(".") unless @nested.empty?
 
             @rules << Rule.new([], :virtual, block).freeze
           end
