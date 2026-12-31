@@ -196,7 +196,7 @@ module Karafka
             else
               listener.send(method_name, event)
             end
-          rescue Exception => e # rubocop:disable Lint/RescueException
+          rescue Exception => e
             (errors ||= []) << e
           end
 

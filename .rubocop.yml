@@ -26,6 +26,10 @@ Layout/LineLength:
 Layout/SpaceInsideHashLiteralBraces:
   EnforcedStyle: space
 
+# Lint
+Lint/RescueException:
+  Enabled: false
+
 # ThreadSafety
 ThreadSafety/ClassAndModuleAttributes:
   Enabled: false
