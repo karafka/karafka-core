@@ -73,7 +73,7 @@ module Karafka
           #   and building its message raises `KeyError` when no such key is defined.
           def required(*keys, &block)
             init_accu
-            @rules << Rule.new(@nested + keys, :required, block).freeze
+            add_rule(@nested + keys, :required, block)
           end
 
           # Defines a rule for an optional field. A missing key is not an error, but a present
@@ -84,7 +84,7 @@ module Karafka
           #   {.required}
           def optional(*keys, &block)
             init_accu
-            @rules << Rule.new(@nested + keys, :optional, block).freeze
+            add_rule(@nested + keys, :optional, block)
           end
 
           # Defines a virtual rule that validates the whole data rather than a single key. Unlike
@@ -122,6 +122,15 @@ module Karafka
             @nested ||= []
             @rules ||= []
           end
+
+          private
+
+          # @param path [Array<Symbol>] full path of the validated key
+          # @param type [Symbol] `:required` or `:optional`
+          # @param block [Proc] validation rule
+          def add_rule(path, type, block)
+            @rules << Rule.new(path, type, block, (path.length == 1) ? path[0] : nil).freeze
+          end
         end
 
         init_accu
@@ -133,6 +142,10 @@ module Karafka
         # WaterDrop. Required and optional rules share the whole flow except the missing-key
         # handling. `DIG_MISS` is compared via `#equal?` so we never dispatch `#==` to the
         # validated (user-provided) values.
+        #
+        # For the same reason rules are iterated with `while` instead of `#each` (no block call per
+        # rule), and root level keys, which are most of the rules, are fetched directly via the
+        # precomputed `rule.key` instead of going through `#dig`.
         #
         # @param data [Hash] hash with data we want to validate
         # @param scope [Array<String>] scope of this contract (if any) or empty array if no parent
@@ -146,7 +159,13 @@ module Karafka
           # report missing, consistent with the non-Hash intermediate handling inside #dig.
           data_is_hash = data.is_a?(Hash)
 
-          self.class.rules.each do |rule|
+          rules = self.class.rules
+          index = 0
+
+          while (rule = rules[index])
+            # Needs to happen before any `next`
+            index += 1
+
             if rule.type == :virtual
               result = rule.validator.call(data, errors, self)
 
@@ -166,7 +185,13 @@ module Karafka
 
               errors.push(*result)
             else
-              for_checking = data_is_hash ? dig(data, rule.path) : DIG_MISS
+              for_checking = if !data_is_hash
+                DIG_MISS
+              elsif (key = rule.key)
+                data.fetch(key, DIG_MISS)
+              else
+                dig(data, rule.path)
+              end
 
               if DIG_MISS.equal?(for_checking)
                 errors << [scope + rule.path, :missing] if rule.type == :required
@@ -208,6 +233,8 @@ module Karafka
         # was possible to find it (dig returns nil and we don't know if it wasn't the digged key
         # value)
         #
+        # Single-key paths do not get here, as `#call` fetches them directly.
+        #
         # Uses `Hash#fetch` with the `DIG_MISS` sentinel as the default, which resolves presence
         # and value in a single hash lookup instead of a `key?` check followed by `[]`. This
         # runs per rule per validation, including the per-message validations in WaterDrop,
@@ -218,10 +245,7 @@ module Karafka
         # @param keys [Array<Symbol>]
         # @return [DIG_MISS, Object] found element or DIG_MISS indicating that not found
         def dig(data, keys)
-          case keys.length
-          when 1
-            data.fetch(keys[0], DIG_MISS)
-          when 2
+          if keys.length == 2
             mid = data.fetch(keys[0], DIG_MISS)
 
             return DIG_MISS if DIG_MISS.equal?(mid)
