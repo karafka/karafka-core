@@ -1,6 +1,6 @@
 # Karafka Core Changelog
 
-## 2.6.11 (Unreleased)
+## 2.6.11 (2026-12-31)
 - [Enhancement] Make `Contractable::Contract#call` faster (13-30% for a contract like the WaterDrop message one) by iterating rules without a block and fetching root level keys directly.
 - [Enhancement] Notify all the subscribers of an event also when one of them raises, same as `ActiveSupport::Notifications`. The error is raised after that. When more than one raises, `Karafka::Core::Errors::InstrumentationSubscriberError` is raised with all of them in `#exceptions`.
 - [Change] Raise `Karafka::Core::Errors::InvalidSettingNameError` and `Karafka::Core::Errors::InvalidRuleError` instead of `ArgumentError` for reserved or duplicate setting names and a `virtual` rule defined inside `nested`. `rescue ArgumentError` no longer catches them.
