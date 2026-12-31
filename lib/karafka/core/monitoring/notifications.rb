@@ -139,6 +139,10 @@ module Karafka
         # @yield [Proc] instrumented code
         # @return [Object] whatever the provided block (if any) returns
         #
+        # @raise [Exception] error of a subscriber that raised. All the other subscribers still
+        #   get the event first, same as in `ActiveSupport::Notifications`
+        # @raise [Errors::InstrumentationSubscriberError] when more than one subscriber raised
+        #
         # @example Instrument some code
         #   instrument('sleeping') do
         #     sleep(1)
@@ -176,17 +180,38 @@ module Karafka
         private
 
         # Notifies all assigned listeners about the event
+        #
+        # A listener that raises does not stop the others. Its error is raised once all of them
+        # were notified, so one broken subscriber cannot hide events from the rest.
+        #
         # @param method_name [Symbol] pre-resolved method name for object listeners
         # @param event [Event] event with payload to broadcast to listeners
         # @param assigned_listeners [Array] list of listeners to notify
         def notify_listeners(method_name, event, assigned_listeners)
+          errors = nil
+
           assigned_listeners.each do |listener|
             if listener.is_a?(Proc)
               listener.call(event)
             else
               listener.send(method_name, event)
             end
+          rescue Exception => e # rubocop:disable Lint/RescueException
+            (errors ||= []) << e
           end
+
+          raise_listeners_errors(errors) if errors
+        end
+
+        # @param errors [Array<Exception>] errors raised by the listeners, at least one
+        def raise_listeners_errors(errors)
+          # Wrapping an exit or an interrupt would let a regular `rescue` swallow it
+          error = errors.find { |e| !e.is_a?(StandardError) }
+          error ||= errors.first if errors.size == 1
+
+          raise error if error
+
+          raise Errors::InstrumentationSubscriberError.new(errors), cause: errors.first
         end
       end
     end
