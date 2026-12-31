@@ -421,6 +421,106 @@ describe_current do
     end
   end
 
+  describe "when a listener raises during dispatch" do
+    let(:order) { [] }
+    let(:first_error) { StandardError.new("first") }
+    let(:second_error) { ArgumentError.new("second") }
+
+    let(:object_listener) do
+      accu = order
+
+      Class.new do
+        define_method(:on_message_produced_async) { |_event| accu << :object }
+      end.new
+    end
+
+    # Subscribes a block that notes it was called and raises
+    def subscribe_raising(name, error)
+      notifications.subscribe(event_name) do |_event|
+        order << name
+        raise error
+      end
+    end
+
+    context "when it is the only listener" do
+      before { subscribe_raising(:first, first_error) }
+
+      it "expect to raise its error" do
+        error = assert_raises(StandardError) { notifications.instrument(event_name) }
+
+        assert_same first_error, error
+      end
+    end
+
+    context "when there are listeners after it" do
+      before do
+        subscribe_raising(:first, first_error)
+        notifications.subscribe(object_listener)
+        notifications.subscribe(event_name) { order << :block }
+      end
+
+      it "expect to notify all of them and raise the original error after that" do
+        error = assert_raises(StandardError) { notifications.instrument(event_name) }
+
+        assert_same first_error, error
+        assert_equal %i[first object block], order
+      end
+
+      it "expect to raise also when the event instruments a block" do
+        error = assert_raises(StandardError) do
+          notifications.instrument(event_name) { order << :code }
+        end
+
+        assert_same first_error, error
+        assert_equal %i[code first object block], order
+      end
+
+      it "expect to notify them again on the next event" do
+        2.times do
+          assert_raises(StandardError) { notifications.instrument(event_name) }
+        end
+
+        assert_equal %i[first object block] * 2, order
+      end
+    end
+
+    context "when more than one raises" do
+      before do
+        subscribe_raising(:first, first_error)
+        subscribe_raising(:second, second_error)
+        notifications.subscribe(object_listener)
+      end
+
+      it "expect to notify all of them and raise one error with all the others" do
+        error = assert_raises(Karafka::Core::Errors::InstrumentationSubscriberError) do
+          notifications.instrument(event_name)
+        end
+
+        assert_equal %i[first second object], order
+        assert_equal [first_error, second_error], error.exceptions
+        assert_same first_error, error.cause
+        assert_includes error.message, "StandardError, ArgumentError"
+      end
+    end
+
+    context "when one of the errors is not a StandardError" do
+      let(:second_error) { SystemExit.new }
+
+      before do
+        subscribe_raising(:first, first_error)
+        subscribe_raising(:second, second_error)
+        notifications.subscribe(object_listener)
+      end
+
+      it "expect to notify all of them and raise it unwrapped" do
+        error = assert_raises(SystemExit) { notifications.instrument(event_name) }
+
+        assert_same second_error, error
+        assert_equal %i[first second object], order
+      end
+    end
+  end
+
   context "when rescuing with the legacy EventNotRegistered name" do
     it "expect it to be the same class as Errors::EventNotRegisteredError" do
       assert_same(

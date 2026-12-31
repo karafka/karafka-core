@@ -1,6 +1,7 @@
 # Karafka Core Changelog
 
 ## 2.6.11 (Unreleased)
+- [Enhancement] Notify all the subscribers of an event also when one of them raises, same as `ActiveSupport::Notifications`. The error is raised after that. When more than one raises, `Karafka::Core::Errors::InstrumentationSubscriberError` is raised with all of them in `#exceptions`.
 - [Change] Raise `Karafka::Core::Errors::InvalidSettingNameError` and `Karafka::Core::Errors::InvalidRuleError` instead of `ArgumentError` for reserved or duplicate setting names and a `virtual` rule defined inside `nested`. `rescue ArgumentError` no longer catches them.
 - [Change] Move `Monitoring::Notifications::EventNotRegistered` to `Karafka::Core::Errors::EventNotRegisteredError`. The old name stays as an alias, so existing rescues keep working.
 - [Change] Remove the `diff_partitions` hook from `StatisticsDecorator`, added in 2.6.10.
