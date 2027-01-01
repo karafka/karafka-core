@@ -23,27 +23,31 @@ $LOAD_PATH.unshift(File.dirname(__FILE__))
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "lib"))
 
 %w[
-  simplecov
   tempfile
   securerandom
 ].each do |lib|
   require lib
 end
 
-# Don't include unnecessary stuff into rcov
-SimpleCov.start do
-  skip "/vendor/"
-  skip "/gems/"
-  skip "/.bundle/"
-  skip "/doc/"
-  skip "/test/"
-  skip "/config/"
-  skip "/patches/"
-  merge_timeout 600
-  enable_coverage :branch
-end
+# Coverage runs only on Ruby 4.1. The Gemfile does not install SimpleCov on other versions
+if RUBY_ENGINE == "ruby" && RUBY_VERSION.start_with?("4.1.")
+  require "simplecov"
 
-SimpleCov.minimum_coverage(98.8)
+  # Don't include unnecessary stuff into rcov
+  SimpleCov.start do
+    skip "/vendor/"
+    skip "/gems/"
+    skip "/.bundle/"
+    skip "/doc/"
+    skip "/test/"
+    skip "/config/"
+    skip "/patches/"
+    merge_timeout 600
+    enable_coverage :branch
+  end
+
+  SimpleCov.minimum_coverage(98.8)
+end
 
 require "minitest/autorun"
 require "minitest/spec"
